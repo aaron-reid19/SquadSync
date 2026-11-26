@@ -3,23 +3,24 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - demo-seed-job.yaml
 
 images:
   - name: ghcr.io/aaron-reid19/squadsync/nextjs-ui
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/api-gateway
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/auth-service
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/identity-service
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/squad-service
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/event-service
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/chat-service
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/notification-worker
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
   - name: ghcr.io/aaron-reid19/squadsync/postgres-migrations
-    newTag: 1ea5c2da4ac634c0996a4105bf3a7252b7e1ac8d
+    newTag: fe9972d2bf0088a853c9205ae288bf95d8188bae
