@@ -1,5 +1,5 @@
 import "dotenv/config";
-import Fastify, { type FastifyRequest } from "fastify";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { fastifyOptions, registerObservability } from "./shared/fastifyObservability.js";
 import cookie from "@fastify/cookie";
 import websocket from "@fastify/websocket";
@@ -7,6 +7,7 @@ import { assertRequiredConfig } from "./shared/config.js";
 import { pool } from "./shared/db.js";
 import { jwksCheck, postgresCheck, runReadiness } from "./shared/readiness.js";
 import { requireIdentity, verifyIdentity } from "./auth.js";
+import { messageQuerySchema, sendMessageSchema } from "./schemas/chatSchemas.js";
 import * as chat from "./services/chatService.js";
 
 assertRequiredConfig("chat-service", ["DATABASE_URL", "IDENTITY_JWKS_URL", "IDENTITY_ISSUER"]);
@@ -20,6 +21,10 @@ await app.register(websocket);
 
 function userId(request: FastifyRequest) {
   return Number(request.identity?.subject);
+}
+
+function send(reply: FastifyReply, request: FastifyRequest, status: number, body: Record<string, unknown>) {
+  return reply.code(status).send({ ...body, requestId: request.id });
 }
 
 app.get("/health", async () => ({ ok: true, service: "chat" }));
@@ -37,16 +42,17 @@ app.get("/api/chat/rooms", { preHandler: requireIdentity }, async (request) => {
   return chat.listMyRooms(userId(request));
 });
 
-app.get<{ Querystring: { eventId?: string } }>("/api/chat/messages", { preHandler: requireIdentity }, async (request) => {
-  if (!request.query.eventId) return [];
-  return chat.listEventMessages(request.query.eventId);
+app.get("/api/chat/messages", { preHandler: requireIdentity }, async (request, reply) => {
+  const query = messageQuerySchema.safeParse(request.query);
+  if (!query.success) return send(reply, request, 400, { error: "Invalid request" });
+  if (!query.data.eventId) return [];
+  return chat.listEventMessages(query.data.eventId);
 });
 
-app.post<{ Body: { eventId?: string; body?: string } }>("/api/chat/messages", { preHandler: requireIdentity }, async (request, reply) => {
-  const eventId = request.body?.eventId?.trim();
-  const body = request.body?.body?.trim();
-  if (!eventId || !body || body.length > 500) return reply.code(400).send({ error: "A message is required" });
-  const message = await chat.sendMessage(userId(request), { eventId, body });
+app.post("/api/chat/messages", { preHandler: requireIdentity }, async (request, reply) => {
+  const parsed = sendMessageSchema.safeParse(request.body);
+  if (!parsed.success) return send(reply, request, 400, { error: "A message is required" });
+  const message = await chat.sendMessage(userId(request), parsed.data);
   return reply.code(201).send(message);
 });
 
@@ -59,11 +65,12 @@ app.get("/api/chat/ws", { websocket: true }, async (socket, request) => {
   socket.send(JSON.stringify({ type: "ready", service: "chat", subject: identity.subject }));
   socket.on("message", async (raw: { toString(): string }) => {
     try {
-      const parsed = JSON.parse(raw.toString()) as { eventId?: string; body?: string };
-      const eventId = parsed.eventId?.trim();
-      const body = parsed.body?.trim();
-      if (!eventId || !body) return;
-      const message = await chat.sendMessage(Number(identity.subject), { eventId, body });
+      const parsed = sendMessageSchema.safeParse(JSON.parse(raw.toString()));
+      if (!parsed.success) {
+        socket.send(JSON.stringify({ type: "error", message: "Invalid chat message" }));
+        return;
+      }
+      const message = await chat.sendMessage(Number(identity.subject), parsed.data);
       socket.send(JSON.stringify({ type: "message", message }));
     } catch {
       socket.send(JSON.stringify({ type: "error", message: "Invalid chat message" }));

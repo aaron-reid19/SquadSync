@@ -1,4 +1,18 @@
-// Response shapes for the chat API. Request validation (zod) is added here in a later step.
+import { z } from "zod";
+
+/** Largest message a user can send, in characters (after trimming). */
+export const MAX_MESSAGE_LENGTH = 500;
+
+// Used by the REST endpoint and the WebSocket.
+export const sendMessageSchema = z
+  .object({
+    eventId: z.uuid(),
+    body: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  })
+  .strict();
+
+// eventId is optional here: asking for history without one returns an empty list.
+export const messageQuerySchema = z.object({ eventId: z.uuid().optional() });
 
 /** Matches the UI's `Message` type. `userId` is "system" for messages with no sender. */
 export interface MessageResponse {
