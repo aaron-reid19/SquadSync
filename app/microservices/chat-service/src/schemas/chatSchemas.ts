@@ -11,6 +11,12 @@ export const sendMessageSchema = z
   })
   .strict();
 
+// What a client can send over the WebSocket. Sending messages is done with REST.
+export const clientMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("join"), eventId: z.uuid() }).strict(),
+  z.object({ type: z.literal("leave"), eventId: z.uuid() }).strict(),
+]);
+
 // eventId is optional here: asking for history without one returns an empty list.
 export const messageQuerySchema = z.object({ eventId: z.uuid().optional() });
 
