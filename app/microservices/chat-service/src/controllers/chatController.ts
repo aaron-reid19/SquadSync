@@ -2,15 +2,10 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { messageQuerySchema, sendMessageSchema } from "../schemas/chatSchemas.js";
 import * as chat from "../services/chatService.js";
+import { parseUserId } from "../userId.js";
 
-const MAX_INT4 = 2_147_483_647;
-
-// auth_db user IDs are integers; identity tokens carry them as the JWT subject.
-function userIdOf(request: FastifyRequest): number | undefined {
-  const subject = request.identity?.subject ?? "";
-  if (!/^[1-9][0-9]{0,9}$/.test(subject)) return undefined;
-  const id = Number(subject);
-  return id <= MAX_INT4 ? id : undefined;
+function userIdOf(request: FastifyRequest) {
+  return parseUserId(request.identity?.subject);
 }
 
 function send(reply: FastifyReply, request: FastifyRequest, status: number, body: Record<string, unknown>) {

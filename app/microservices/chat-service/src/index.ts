@@ -6,10 +6,8 @@ import websocket from "@fastify/websocket";
 import { assertRequiredConfig } from "./shared/config.js";
 import { pool } from "./shared/db.js";
 import { jwksCheck, postgresCheck, runReadiness } from "./shared/readiness.js";
-import { verifyIdentity } from "./auth.js";
 import { chatRoutes } from "./routes/chatRoutes.js";
-import { sendMessageSchema } from "./schemas/chatSchemas.js";
-import * as chat from "./services/chatService.js";
+import { chatSocket } from "./websocket/chatSocket.js";
 
 assertRequiredConfig("chat-service", ["DATABASE_URL", "IDENTITY_JWKS_URL", "IDENTITY_ISSUER"]);
 
@@ -32,28 +30,7 @@ app.get("/ready", async (request, reply) => {
 });
 
 await app.register(chatRoutes);
-
-app.get("/api/chat/ws", { websocket: true }, async (socket, request) => {
-  const identity = await verifyIdentity(request);
-  if (!identity) {
-    socket.close(1008, "Valid authentication required");
-    return;
-  }
-  socket.send(JSON.stringify({ type: "ready", service: "chat", subject: identity.subject }));
-  socket.on("message", async (raw: { toString(): string }) => {
-    try {
-      const parsed = sendMessageSchema.safeParse(JSON.parse(raw.toString()));
-      if (!parsed.success) {
-        socket.send(JSON.stringify({ type: "error", message: "Invalid chat message" }));
-        return;
-      }
-      const message = await chat.sendMessage(Number(identity.subject), parsed.data);
-      socket.send(JSON.stringify({ type: "message", message }));
-    } catch {
-      socket.send(JSON.stringify({ type: "error", message: "Invalid chat message" }));
-    }
-  });
-});
+await app.register(chatSocket);
 
 app.listen({ port, host: "0.0.0.0" }).catch((error) => {
   app.log.error(error);
