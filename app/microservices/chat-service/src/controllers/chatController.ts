@@ -23,15 +23,19 @@ function withUser(handler: (userId: number, request: FastifyRequest, reply: Fast
 
 export const listRooms = withUser(async (userId) => chat.listMyRooms(userId));
 
-export const listMessages = withUser(async (_userId, request, reply) => {
+export const listMessages = withUser(async (userId, request, reply) => {
   const query = messageQuerySchema.safeParse(request.query);
   if (!query.success) return send(reply, request, 400, { error: "Invalid request" });
   if (!query.data.eventId) return [];
-  return chat.listEventMessages(query.data.eventId);
+  const result = await chat.listEventMessages(userId, query.data.eventId);
+  if (result.outcome === "not_found") return send(reply, request, 404, { error: "Event not found" });
+  return result.messages;
 });
 
 export const postMessage = withUser(async (userId, request, reply) => {
   const parsed = sendMessageSchema.safeParse(request.body);
   if (!parsed.success) return send(reply, request, 400, { error: "A message is required" });
-  return reply.code(201).send(await chat.sendMessage(userId, parsed.data));
+  const result = await chat.sendMessage(userId, parsed.data);
+  if (result.outcome === "not_found") return send(reply, request, 404, { error: "Event not found" });
+  return reply.code(201).send(result.message);
 });
