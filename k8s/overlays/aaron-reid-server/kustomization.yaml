@@ -7,20 +7,20 @@ resources:
 
 images:
   - name: ghcr.io/aaron-reid19/squadsync/nextjs-ui
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/api-gateway
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/auth-service
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/identity-service
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/squad-service
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/event-service
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/chat-service
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/notification-worker
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
   - name: ghcr.io/aaron-reid19/squadsync/postgres-migrations
-    newTag: 2a9f39ea7a4a249d0e11b8f5839b98a1ab25f6bb
+    newTag: f386ec10aa042f38954fd4c529714597d0b2e082
