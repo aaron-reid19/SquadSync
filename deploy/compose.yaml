@@ -117,6 +117,8 @@ services:
       IDENTITY_JWKS_URL: http://identity-service:4100/.well-known/jwks.json
       IDENTITY_ISSUER: http://identity-service:4100
       IDENTITY_COOKIE_NAME: squadsync-access
+      EVENT_SERVICE_URL: http://event-service:4102
+      SQUAD_SERVICE_URL: http://squad-service:4101
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
