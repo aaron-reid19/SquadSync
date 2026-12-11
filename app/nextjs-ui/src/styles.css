@@ -132,12 +132,3 @@ dialog.policy::backdrop { background: rgba(27, 36, 48, .55); }
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 12px 20px; border-top: 2px solid var(--ink); font-size: .95rem;
 }
-
-/* Live chat connection state */
-.chat__connection { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 6px 14px; border-bottom: 1px solid #eee; font-size: .78rem; font-weight: 700; color: var(--muted); }
-.chat__connection-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #d49a28; }
-.chat__connection-dot--connected { background: #3c9b42; }
-.chat__connection-dot--reconnecting, .chat__connection-dot--connecting { background: #d49a28; }
-.chat__connection-dot--error { background: #c94a42; }
-.chat__history-state { margin-left: auto; font-weight: 400; }
-.chat__error { margin: 0; padding: 8px 14px; color: #8d2924; background: #fff0ee; border-bottom: 1px solid #f1c8c4; font-size: .85rem; }
