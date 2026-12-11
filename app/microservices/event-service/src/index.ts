@@ -128,6 +128,14 @@ app.get("/api/events", { preHandler: requireIdentity }, async () => {
   return (await Promise.all(rows.rows.map((row) => loadEvent(row.id)))).filter(Boolean);
 });
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+app.get<{ Params: { id: string } }>("/api/events/:id", { preHandler: requireIdentity }, async (request, reply) => {
+  if (!UUID_PATTERN.test(request.params.id)) return reply.code(404).send({ error: "Event not found" });
+  const event = await requireEvent(request, reply, request.params.id);
+  if (event) return event;
+});
+
 app.post<{ Body: {
   squadId?: string; title?: string; description?: string; area?: { name?: string; lat?: number; lng?: number };
   visibility?: "squad" | "public"; voteDeadline?: string; slots?: { start: string; end: string }[];

@@ -9,7 +9,7 @@ import { jwksCheck, postgresCheck, runReadiness } from "./shared/readiness.js";
 import { chatRoutes } from "./routes/chatRoutes.js";
 import { chatSocket } from "./websocket/chatSocket.js";
 
-assertRequiredConfig("chat-service", ["DATABASE_URL", "IDENTITY_JWKS_URL", "IDENTITY_ISSUER"]);
+assertRequiredConfig("chat-service", ["DATABASE_URL", "IDENTITY_JWKS_URL", "IDENTITY_ISSUER", "EVENT_SERVICE_URL", "SQUAD_SERVICE_URL"]);
 
 const app = Fastify(fastifyOptions("chat-service"));
 registerObservability(app);

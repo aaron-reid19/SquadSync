@@ -4,6 +4,8 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 export interface IdentityContext {
   subject: string;
   scopes: string[];
+  /** The verified token, kept so it can be forwarded to other services. */
+  token: string;
 }
 
 declare module "fastify" {
@@ -19,11 +21,12 @@ function tokenFrom(request: FastifyRequest) {
   return request.headers.authorization?.replace(/^Bearer\s+/i, "") ?? request.cookies?.[identityCookieName];
 }
 
-function toIdentity(payload: JWTPayload): IdentityContext | undefined {
+function toIdentity(payload: JWTPayload, token: string): IdentityContext | undefined {
   if (!payload.sub) return undefined;
   return {
     subject: payload.sub,
     scopes: typeof payload.scope === "string" ? payload.scope.split(" ").filter(Boolean) : [],
+    token,
   };
 }
 
@@ -37,7 +40,7 @@ export async function verifyIdentity(request: FastifyRequest) {
       audience: process.env.IDENTITY_AUDIENCE ?? "squadsync-api",
       algorithms: ["RS256"],
     });
-    return toIdentity(verified.payload);
+    return toIdentity(verified.payload, token);
   } catch {
     return undefined;
   }

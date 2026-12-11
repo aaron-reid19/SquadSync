@@ -5,6 +5,9 @@ import { pool, withTransaction } from "../shared/db.js";
 import * as repo from "../repositories/chatRepository.js";
 import type { MessageRow, RoomRow } from "../repositories/chatRepository.js";
 import type { MessageResponse, RoomResponse } from "../schemas/chatSchemas.js";
+import { canAccessEvent, type Actor } from "./eventAccess.js";
+
+export { canAccessEvent, type Actor };
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -35,16 +38,6 @@ function toRoomResponse(row: RoomRow): RoomResponse {
   return { id: row.id, eventId: row.event_id, name: row.name };
 }
 
-/**
- * Whether the user may read and post in an event's chat. Every entry point (history,
- * sending, joining over the WebSocket) calls this, so the real rule only has to be
- * written here. The plan is "members of the event's squad", which needs data from
- * the event and squad services. Until that is agreed, every signed-in user is allowed.
- */
-export async function canAccessEvent(_userId: number, _eventId: string) {
-  return true;
-}
-
 /** The room for an event. It is created the first time anyone needs it. */
 async function ensureRoomForEvent(db: Db, eventId: string, createdBy: number) {
   return (await repo.findRoomIdByEventId(db, eventId))
@@ -60,8 +53,8 @@ export async function listMyRooms(userId: number) {
   return (await repo.listRoomsForMember(pool, userId)).map(toRoomResponse);
 }
 
-export async function listEventMessages(userId: number, eventId: string): Promise<HistoryResult> {
-  if (!(await canAccessEvent(userId, eventId))) return { outcome: "not_found" };
+export async function listEventMessages(actor: Actor, eventId: string): Promise<HistoryResult> {
+  if (!(await canAccessEvent(actor, eventId))) return { outcome: "not_found" };
   const rows = await repo.listMessagesForEvent(pool, eventId);
   return { outcome: "ok", messages: rows.map(toMessageResponse) };
 }
@@ -71,8 +64,9 @@ export async function listEventMessages(userId: number, eventId: string): Promis
  * as a participant if needed. Room, participant, and message are saved together or
  * not at all. Once saved, the message is announced for live delivery.
  */
-export async function sendMessage(userId: number, input: { eventId: string; body: string }): Promise<SendResult> {
-  if (!(await canAccessEvent(userId, input.eventId))) return { outcome: "not_found" };
+export async function sendMessage(actor: Actor, input: { eventId: string; body: string }): Promise<SendResult> {
+  const { userId } = actor;
+  if (!(await canAccessEvent(actor, input.eventId))) return { outcome: "not_found" };
   const message = await withTransaction(async (client) => {
     const roomId = await ensureRoomForEvent(client, input.eventId, userId);
     await joinRoom(client, roomId, userId);

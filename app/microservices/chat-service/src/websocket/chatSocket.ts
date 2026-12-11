@@ -3,15 +3,17 @@
 import type { FastifyInstance } from "fastify";
 import { verifyIdentity } from "../auth.js";
 import { clientMessageSchema } from "../schemas/chatSchemas.js";
+import { SessionExpiredError } from "../clients/membershipClient.js";
 import * as chat from "../services/chatService.js";
 import { parseUserId } from "../userId.js";
 import { broadcast, subscribe, unsubscribe } from "./subscriptions.js";
 
-type ErrorCode = "invalid_message" | "not_found" | "internal_error";
+type ErrorCode = "invalid_message" | "not_found" | "session_expired" | "internal_error";
 
 const ERROR_TEXT: Record<ErrorCode, string> = {
   invalid_message: "Invalid chat message",
   not_found: "Event not found",
+  session_expired: "Your session has expired. Reconnect to keep following this event.",
   internal_error: "Something went wrong",
 };
 
@@ -24,9 +26,9 @@ export async function chatSocket(app: FastifyInstance) {
     const joined = new Set<string>();
     let open = true;
 
-    // Resolves to the user's ID once authenticated, or undefined if the connection was refused or closed.
-    let resolveUser!: (userId: number | undefined) => void;
-    const user = new Promise<number | undefined>((resolve) => {
+    // Resolves to the user once authenticated, or undefined if the connection was refused or closed.
+    let resolveUser!: (actor: chat.Actor | undefined) => void;
+    const user = new Promise<chat.Actor | undefined>((resolve) => {
       resolveUser = resolve;
     });
 
@@ -41,7 +43,7 @@ export async function chatSocket(app: FastifyInstance) {
       reply({ type: "error", code, message: ERROR_TEXT[code], ...(eventId ? { eventId } : {}) });
 
     // Handles one client message. Never throws.
-    async function handle(userId: number, raw: { toString(): string }) {
+    async function handle(actor: chat.Actor, raw: { toString(): string }) {
       let json: unknown;
       try {
         json = JSON.parse(raw.toString());
@@ -54,7 +56,7 @@ export async function chatSocket(app: FastifyInstance) {
 
       try {
         if (type === "join") {
-          if (!(await chat.canAccessEvent(userId, eventId))) return fail("not_found", eventId);
+          if (!(await chat.canAccessEvent(actor, eventId))) return fail("not_found", eventId);
           if (!open) return; // the client left while we were checking access
           subscribe(eventId, socket);
           joined.add(eventId);
@@ -64,7 +66,9 @@ export async function chatSocket(app: FastifyInstance) {
           joined.delete(eventId);
           reply({ type: "left", eventId });
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof SessionExpiredError) return fail("session_expired", eventId);
+        app.log.error({ err: error }, "chat websocket message failed");
         fail("internal_error", eventId);
       }
     }
@@ -83,8 +87,8 @@ export async function chatSocket(app: FastifyInstance) {
     socket.on("message", (raw: { toString(): string }) => {
       queue = queue
         .then(async () => {
-          const userId = await user;
-          if (userId !== undefined) await handle(userId, raw);
+          const actor = await user;
+          if (actor) await handle(actor, raw);
         })
         .catch(() => undefined);
     });
@@ -103,6 +107,6 @@ export async function chatSocket(app: FastifyInstance) {
     }
 
     reply({ type: "ready", service: "chat", subject: identity.subject });
-    resolveUser(userId);
+    resolveUser({ userId, token: identity.token });
   });
 }
